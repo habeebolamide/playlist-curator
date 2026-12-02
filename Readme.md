@@ -1,6 +1,6 @@
 # 🎧 VibeList — AI Playlist Curator Bot
 
-A Telegram bot that curates intelligent, DJ-quality playlists using AI. Describe a vibe, set a year range, and get a perfectly sequenced playlist with real audio analysis powering the transitions.
+A Telegram bot that curates intelligent, DJ-quality playlists using AI. Name a vibe, describe it in your own words (mood, era, years), and get a perfectly sequenced playlist with real audio analysis powering the transitions.
 
 ---
 
@@ -11,7 +11,7 @@ A Telegram bot that curates intelligent, DJ-quality playlists using AI. Describe
 - **DJ Flow Refinement** — A second AI pass reorders songs and swaps vibe-breaking tracks for smooth transitions
 - **Spotify Export** — OAuth-powered export directly to the user's Spotify account *(in progress)*
 - **Rate Limiting** — 3 playlists per user per hour to prevent abuse
-- **Year Validation** — Warns users when selecting future years to avoid AI hallucinations
+- **Free-text Brief** — Era and years come from the user's own description (e.g. "90s hip hop", "afrobeat from 2000–2010") instead of fixed year prompts
 
 ---
 
@@ -49,7 +49,7 @@ vibelistbot/
 
 ```
 User describes vibe →
-Bot asks year range, optional artists, length →
+Bot asks for a description (mood, era/years), optional artists, length →
 DeepSeek curates initial playlist →
 Spotify enriches each track with album, year, URI →
 Spotify audio features API fetches BPM, key, energy →
@@ -124,10 +124,9 @@ npm install node-telegram-bot-api axios express express-session dotenv
 ### Conversation Flow
 
 1. **Vibe/Genre** — e.g. `Afrobeats`, `Late night R&B`, `Street & Smooth`
-2. **Start Year** — e.g. `2000`
-3. **End Year** — e.g. `2024`
-4. **Artists** (optional) — e.g. `Wizkid, Burna Boy` or `skip`
-5. **Length** — number of songs between 1-50
+2. **Description** (required) — mood, era or years, e.g. `old gem afrobeat from 2000–2010`
+3. **Artists** (optional) — e.g. `Wizkid, Burna Boy` or `skip`
+4. **Length** — number of songs between 1-30
 
 ---
 
@@ -146,7 +145,7 @@ npm install node-telegram-bot-api axios express express-session dotenv
 
 - **Spotify Export 403** — Spotify app currently in Development Mode. Only whitelisted users can authenticate. Pending Spotify quota extension approval to go fully public.
 - **Unknown Album (N/A)** — Some tracks not found in Spotify catalog fall back to AI metadata. Fix planned for V2.
-- **Year Range > 2024** — AI may hallucinate song titles for very recent or future years. Bot warns users and requires confirmation to proceed.
+- **Very recent releases** — AI may hallucinate song titles for very recent years. The curation prompt tells it to leave out songs it isn't sure were released.
 
 ---
 

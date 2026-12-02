@@ -45,8 +45,8 @@ function escapeMarkdown(text) {
     return String(text).replace(/[_*[\]()~`>#+=|{}.!-]/g, "\\$&");
 }
 
-function formatPlaylist(tracks, vibe, yearStart, yearEnd) {
-    let msg = `🎵 Your ${vibe} Playlist (${yearStart}-${yearEnd})\n\n`;
+function formatPlaylist(tracks, vibe) {
+    let msg = `🎵 Your ${vibe} Playlist\n\n`;
     tracks.forEach((t, i) => {
         msg += `${i + 1}. ${t.title}\n`;
         msg += `   👤 ${t.artist}\n`;

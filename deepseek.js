@@ -37,7 +37,7 @@ async function callDeepSeek(prompt, jsonMode = false, system = null) {
     return response.data.choices[0].message.content.trim();
 }
 
-async function generatePlaylist(vibe, yearStart, yearEnd, artists, length, description) {
+async function generatePlaylist(vibe, description, artists, length) {
     const system = `You are VibeList's head curator — a world-class DJ and music encyclopedist.
 
 African music is your home turf: Afrobeats, Afropop, Amapiano, Highlife, Alté, Gqom and Afro-fusion across the Nigerian, Ghanaian and South African scenes — from Fela Kuti, 2Baba, P-Square and D'banj through Wizkid, Davido, Burna Boy, Olamide, Tiwa Savage and Adekunle Gold to Rema, Asake, Tems, Ayra Starr, Fireboy DML, Seyi Vibez and Shallipopi. You bring the same depth to Hip Hop, R&B, Dancehall, Reggae, Soul and Pop.
@@ -49,21 +49,21 @@ You know the difference between a song that merely charted and a song that moves
         : `- Artists: curator's choice — whoever serves the vibe best.`;
 
     const descriptionLine = description
-        ? `- What they mean by "${vibe}": ${description}. Let this description guide your picks — it's the truest signal of the mood and feel they're after.`
-        : null;
+        ? `- Their description: "${description}". This is the truest signal of what they want — the mood, the feel, and any era, years or decade they name. Read it carefully and honour every detail in it.`
+        : `- Description: none given — interpret the "${vibe}" vibe on its own and pick from whatever era serves it best.`;
 
     const prompt = `Curate a playlist of exactly ${length} songs.
 
 THE BRIEF
 - Vibe: ${vibe}
-${descriptionLine ? descriptionLine + "\n" : ""}- Era: ${yearStart}–${yearEnd} (original release year — strict)
+${descriptionLine}
 ${artistLine}
 
 SELECTION RULES — in priority order:
 1. Real songs only. Every track must be an officially released song you are certain exists. Never invent a title. If you're not sure a song exists, swap in one you're certain of.
 2. Exact metadata. "title" must be the official track title exactly as it appears on Spotify — no annotations, no "(feat. ...)" unless it's part of the official title. "artist" must be the primary credited artist only.
 3. Vibe first. Judge each song by how it actually sounds — tempo, mood, energy — not by the artist's fame. A superstar's off-vibe song is the wrong pick; a perfectly on-vibe cut from a respected artist is a great pick.
-4. Era discipline. The original release year must fall within ${yearStart}–${yearEnd}. If you can't confidently place a song's release year in range, replace it.
+4. Era discipline. If the description names years, a decade or an era ("90s", "2000–2010", "old school", "new wave", "this year"), every song's original release year must fall inside it — if you can't confidently place a song in range, replace it. Never suggest songs from after your reliable knowledge; a song you're unsure was released is a song you leave out.
 5. Zero filler. Every track must be a certified hit or a beloved standout — the kind that makes people say "omo, this playlist is fire". No album filler, no obscure B-sides.
 6. Range. At most 2 songs per artist (3 for requested artists). Spread picks across the era instead of clustering in one year. Blend mega-hits with a few quality picks real fans love.
 
@@ -73,7 +73,7 @@ SEQUENCING — order the list like a DJ set:
 - Place the biggest peak around two-thirds of the way in.
 - The final track is a satisfying closer that resolves the journey.
 
-FINAL CHECK — before answering, re-scan your list and replace any song that (a) might not exist, (b) falls outside ${yearStart}–${yearEnd}, or (c) doesn't truly match the "${vibe}" vibe.
+FINAL CHECK — before answering, re-scan your list and replace any song that (a) might not exist, (b) falls outside any era the description names, or (c) doesn't truly match the "${vibe}" vibe and description.
 
 Return ONLY raw JSON, no explanation, no markdown, in exactly this shape:
 {
@@ -155,10 +155,13 @@ Guidelines:
 async function refinePlaylist(tracks, vibe, token, description) {
     if (tracks.length < 3) return { tracks, swapCount: 0 };
 
+    const fmt = (v) => (typeof v === "number" ? v.toFixed(2) : "?");
     const trackData = tracks
-        .map((t, i) =>
-            `${i + 1}. "${t.title}" by ${t.artist} (${t.year || "unknown year"})`
-        )
+        .map((t, i) => {
+            const base = `${i + 1}. "${t.title}" by ${t.artist} (${t.year || "unknown year"})`;
+            if (t.bpm == null) return `${base} — features unknown`;
+            return `${base} — ${t.bpm} BPM, ${t.key || "unknown key"}, energy ${fmt(t.energy)}, danceability ${fmt(t.danceability)}, valence ${fmt(t.valence)}`;
+        })
         .join("\n");
 
     const prompt = `You are a world-class DJ with 20 years of experience curating seamless, high-vibe playlists.
@@ -186,7 +189,9 @@ STRICT RULES — you must follow these exactly to ensure the mix is seamless and
    - The first song must capture attention and ease the listener into the groove.
    - The last song must feel like a satisfying, epic ending.
 
-For any song in the list that is a vibe-killer, tempo anomaly, or breaks the flow of the set, you MUST swap it. Suggest a replacement song from the "${vibe}" genre${description ? ` (${description})` : ""} that fits the energy and keeps the momentum burning.
+For any song in the list that is a vibe-killer, tempo anomaly, or breaks the flow of the set, you MUST swap it. Suggest a replacement song from the "${vibe}" genre that fits the energy and keeps the momentum burning.${description ? `
+Replacements must also fit the listener's description: "${description}". If it names years, a decade or an era, the replacement's original release year must fall inside it.` : ""}
+Replacements must be real, officially released songs you are certain exist.
 
 Return ONLY a JSON object, no explanation, no markdown:
 {

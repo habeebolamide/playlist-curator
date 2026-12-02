@@ -50,7 +50,7 @@ function createServer(bot) {
 
         if (!pending) return res.send("Session expired. Please try again from Telegram.");
 
-        const { chatId, tracks, vibe, yearStart, yearEnd } = pending;
+        const { chatId, tracks, vibe, vibeDescription } = pending;
 
         try {
             const tokenData = await exchangeCodeForToken(code);
@@ -81,8 +81,11 @@ function createServer(bot) {
                 playlistRes = await http.post(
                     `https://api.spotify.com/v1/me/playlists`,
                     {
-                        name: `VibeList — ${vibe} (${yearStart}-${yearEnd})`,
-                        description: `Curated by VibeList AI 🎧`,
+                        name: `VibeList — ${vibe}`.slice(0, 100),
+                        // Spotify caps descriptions at 300 chars and rejects newlines
+                        description: (vibeDescription
+                            ? `${vibeDescription.replace(/\s+/g, " ")} · Curated by VibeList AI 🎧`
+                            : `Curated by VibeList AI 🎧`).slice(0, 300),
                         public: false,
                     },
                     { headers: { Authorization: `Bearer ${accessToken}` } }

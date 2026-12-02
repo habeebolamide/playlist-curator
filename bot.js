@@ -46,64 +46,20 @@ function initBot(bot) {
             session.step = "vibeDescription";
             bot.sendMessage(
                 chatId,
-                `📝 Describe what you mean by *${text}* — the mood, era, or feel you're after. (optional — type *skip* to skip)\n\ne.g. "old gem afrobeat that made the world wow"`
+                `📝 Describe what you mean by *${text}* — the mood, era/years, or feel you're after.\n\ne.g. "old gem afrobeat from 2000–2010 that made the world wow"`
             );
             return;
         }
 
         if (session.step === "vibeDescription") {
-            session.vibeDescription = text.toLowerCase() === "skip" ? null : text;
-            session.step = "yearStart";
-            bot.sendMessage(chatId, `🗓 What year should the playlist start from? (e.g. 2000)`);
-            return;
-        }
-
-        if (session.step === "yearStart") {
-            if (isNaN(text) || text.length !== 4) {
-                bot.sendMessage(chatId, `Please enter a valid year like 2000`);
-                return;
-            }
-            session.yearStart = text;
-            session.step = "yearEnd";
-            bot.sendMessage(chatId, `🗓 What year should it end? (e.g. 2007)`);
-            return;
-        }
-
-        if (session.step === "yearEnd") {
-            if (isNaN(text) || text.length !== 4) {
-                bot.sendMessage(chatId, `Please enter a valid year like 2007`);
-                return;
-            }
-
-            const currentYear = new Date().getFullYear();
-            if (parseInt(text) > currentYear) {
+            if (text.toLowerCase() === "skip" || text.length < 3) {
                 bot.sendMessage(
                     chatId,
-                    `⚠️ For best results, end year should be ${currentYear} or earlier. AI doesn't have reliable data on very recent releases and may suggest songs that don't exist yet.\n\nSend a different year or type *continue* to proceed anyway.`
+                    `A description is needed to curate the right songs — tell me the mood, era or years you want.\n\ne.g. "smooth 90s R&B for a late night drive"`
                 );
-                session.pendingYearEnd = text;
-                session.step = "yearEndWarning";
                 return;
             }
-
-            session.yearEnd = text;
-            session.step = "artists";
-            bot.sendMessage(
-                chatId,
-                `🎤 Any specific artists to include? (optional — type *skip* to skip)`
-            );
-            return;
-        }
-
-        if (session.step === "yearEndWarning") {
-            if (text.toLowerCase() === "continue") {
-                session.yearEnd = session.pendingYearEnd;
-            } else if (!isNaN(text) && text.length === 4) {
-                session.yearEnd = text;
-            } else {
-                bot.sendMessage(chatId, `Please enter a valid year or type *continue* to proceed anyway.`);
-                return;
-            }
+            session.vibeDescription = text;
             session.step = "artists";
             bot.sendMessage(
                 chatId,
@@ -134,11 +90,9 @@ function initBot(bot) {
             try {
                 const suggestions = await generatePlaylist(
                     session.vibe,
-                    session.yearStart,
-                    session.yearEnd,
+                    session.vibeDescription,
                     session.artists,
-                    session.length,
-                    session.vibeDescription
+                    session.length
                 );
 
                 const token = await getSpotifyToken();
@@ -173,12 +127,7 @@ function initBot(bot) {
                 console.log(`📊 After refinement — with URI: ${withURI}/${refined.length}`);
                 console.log(`📊 Missing URI:`, withoutURI);
 
-                const message = formatPlaylist(
-                    refined,
-                    session.vibe,
-                    session.yearStart,
-                    session.yearEnd
-                );
+                const message = formatPlaylist(refined, session.vibe);
 
                 if (swapCount > 0) {
                     bot.sendMessage(
@@ -200,8 +149,7 @@ function initBot(bot) {
                     chatId,
                     tracks: refined,
                     vibe: session.vibe,
-                    yearStart: session.yearStart,
-                    yearEnd: session.yearEnd,
+                    vibeDescription: session.vibeDescription,
                     createdAt: Date.now(),
                 };
 
